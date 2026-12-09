@@ -328,6 +328,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--teal); outline: 
 .contact-cards .card { padding: 22px; flex-direction: row; gap: 16px; align-items: flex-start; }
 .contact-cards h3 { font-size: 17px; margin-bottom: 4px; }
 .contact-cards p { font-size: 15.5px; }
+.contact-cards p + p { margin-top: 10px; }
 
 /* footer */
 .site-footer { background: #081629; color: #AEB9C8; font-size: 15px; padding: 64px 0 28px; }

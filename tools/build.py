@@ -21,22 +21,28 @@ GSTIN = '24ABNCS2935F1Z9'
 CIN = 'U31001UP2024PTC201503'          # MCA record
 INCORPORATED = '23 April 2024'          # MCA record
 REG_OFFICE = ['224A/1 Gyasuddinpur, Begumsarai', 'Allahabad (Prayagraj), Uttar Pradesh 211011', 'India']  # registered office per MCA record
-EMAIL = 'shethjinious@iitgn.ac.in'      # company email on the MCA record (Jinious Sheth); replace with a company-domain address when available
-EMAIL_NAME = 'Jinious Sheth'
 POSITIONING = 'Engineering Chemistry. Enabling Industry.'
 SUPPORTING = 'From Chemical Intelligence to Industrial Execution.'
 CAPLINE = 'Research. Reverse Engineering. Process Development. Scale-up.'
 HERITAGE = 'Research you can hand straight to a plant.'
 SITE_URL = ''  # set to the production domain (e.g. 'https://www.example.com') to emit canonical tags and sitemap.xml
 
-# Leadership. Photo mapping: confirm which portrait belongs to whom (swap the file names if needed).
+# Leadership and contacts, in display order. An empty 'email' is simply not shown.
 TEAM = [
-    {'name': 'Jinious Sheth', 'role': 'Founder', 'discipline': 'Materials engineering', 'photo': 'portrait-1.jpg',
-     'summary': 'Founded Sumacom. Brings a materials engineering background to characterisation, formulation and product development work.'},
-    {'name': 'Rahul Pandey', 'role': 'Chemical engineering', 'discipline': 'Chemical engineering', 'photo': 'portrait-2.jpg',
-     'summary': 'Brings a chemical engineering background to process development and scale-up, and is the first point of contact for project enquiries.',
-     'phone': True},
+    {'name': 'Rahul Pandey', 'role': 'Co-founder', 'discipline': 'Chemical engineering', 'photo': 'portrait-2.jpg',
+     'phone': '+91 93698 11105', 'email': 'rahulpandey20122003@gmail.com',
+     'summary': 'Brings a chemical engineering background to process development and scale-up, and is the first point of contact for project enquiries.'},
+    {'name': 'Jinious Sheth', 'role': 'Co-founder', 'discipline': 'Materials engineering', 'photo': 'portrait-1.jpg',
+     'phone': '+91 63528 47062', 'email': 'shethjinious@iitgn.ac.in',
+     'summary': 'Brings a materials engineering background to characterisation, formulation and product development work.'},
 ]
+
+def tel_of(phone):
+    return '+' + ''.join(c for c in phone if c.isdigit())
+
+# The first person with an address receives the forms' "send by email" option and the "Email us" button.
+_MAILER = next((p for p in TEAM if p.get('email')), {'email': '', 'name': ''})
+EMAIL, EMAIL_NAME = _MAILER['email'], _MAILER['name']
 
 PARTNER = {'name': 'Shankhya AI', 'url': 'https://www.shankhyaai.com', 'logo': '/assets/partners/shankhyaai-mark.svg',
            'role': 'Technology partner',
@@ -534,14 +540,23 @@ def footer(illustrative=False):
             '<div class="fbrand">%s<p class="fpos">%s</p><p>Chemical research and process engineering: from characterisation and reverse engineering to SOPs and pilot-plant designs.</p>'
             '<div class="fpartner"><h2>%s</h2>%s</div></div>'
             '<div><h2>Services</h2><ul>%s</ul></div><div><h2>Industries</h2><ul>%s</ul></div><div><h2>Company</h2><ul>%s</ul></div>'
-            '<div><h2>Contact</h2><address><p>%s<br>%s</p><p><a href="tel:%s">%s</a> (Rahul Pandey)<br>%s (%s)<br><a href="%s" target="_blank" rel="noopener">WhatsApp</a></p></address></div>'
+            '<div><h2>Contact</h2><address><p>%s<br>%s</p><p>%s<br><a href="%s" target="_blank" rel="noopener">WhatsApp</a></p></address></div>'
             '</div><div class="fbase"><span>© %d %s. CIN %s. GSTIN %s. Registered office: %s.%s</span><span>%s</span></div></div></footer>') % (
-        brand('brand fb'), POSITIONING, PARTNER['role'], partner_badge(), svc, ind, comp, LEGAL, '<br>'.join(ADDRESS), TEL, PHONE, mail_link(), EMAIL_NAME, WA,
+        brand('brand fb'), POSITIONING, PARTNER['role'], partner_badge(), svc, ind, comp, LEGAL, '<br>'.join(ADDRESS), '<br>'.join(phone_lines() + email_lines()), WA,
         YEAR, LEGAL, CIN, GSTIN, ', '.join(REG_OFFICE), disc, POSITIONING)
 
-def mail_link(label=None, cls=''):
+def phone_lines(icon=False):
+    """One 'number (name)' line per person with a phone, in TEAM order."""
+    return ['<a href="tel:%s">%s%s</a> (%s)' % (tel_of(p['phone']), ic('phone') + ' ' if icon else '', p['phone'], E(p['name']))
+            for p in TEAM if p.get('phone')]
+
+def email_lines(icon=False):
+    """One 'address (name)' line per person with a confirmed email, in TEAM order."""
+    return ['%s%s (%s)' % (ic('mail') + ' ' if icon else '', mail_link(addr=p['email']), E(p['name'])) for p in TEAM if p.get('email')]
+
+def mail_link(label=None, cls='', addr=None):
     """Email link assembled by site.js (address split across data attributes to deter harvesting)."""
-    u, d = EMAIL.split('@')
+    u, d = (addr or EMAIL).split('@')
     text = label or '%s [at] %s' % (u, d)
     return '<a class="js-mail%s" data-mu="%s" data-md="%s"%s href="#">%s</a>' % (' ' + cls if cls else '', u, d, '' if label else ' data-show', text)
 
@@ -571,7 +586,7 @@ ORG_LD = {'@context': 'https://schema.org', '@type': 'Organization', 'name': 'Su
           'identifier': {'@type': 'PropertyValue', 'propertyID': 'CIN', 'value': CIN},
           'address': {'@type': 'PostalAddress', 'streetAddress': ADDRESS[0], 'addressLocality': 'Gandhinagar', 'addressRegion': 'Gujarat',
                       'postalCode': '382355', 'addressCountry': 'IN'},
-          'founder': {'@type': 'Person', 'name': 'Jinious Sheth'}}
+          'founder': [{'@type': 'Person', 'name': p['name']} for p in TEAM]}
 
 def hero_page(eyebrow, h1, lede, crumb_items, extra=''):
     return ('<section class="hero page"><div class="wrap">%s<p class="eyebrow">%s</p><h1>%s</h1>%s%s</div></section>') % (
@@ -694,9 +709,9 @@ def cap_tabs(prefix='cap'):
 def person_cards(full=False):
     out = []
     for p in TEAM:
-        extra = '<p><a href="tel:%s">%s %s</a></p>' % (TEL, ic('phone'), PHONE) if p.get('phone') else ''
-        if p['name'] == EMAIL_NAME:
-            extra += '<p>%s %s</p>' % (ic('mail'), mail_link())
+        extra = '<p><a href="tel:%s">%s %s</a></p>' % (tel_of(p['phone']), ic('phone'), p['phone']) if p.get('phone') else ''
+        if p.get('email'):
+            extra += '<p>%s %s</p>' % (ic('mail'), mail_link(addr=p['email']))
         out.append('<article class="person rv"><img src="/assets/team/%s" alt="Portrait of %s" width="640" height="800" loading="lazy"><div><h3>%s</h3><p class="role">%s</p><p>%s</p>%s</div></article>' % (
             p['photo'], E(p['name']), E(p['name']), E(p['role'] if p['role'] == p['discipline'] else p['role'] + ' · ' + p['discipline']), E(p['summary']), extra))
     return '<div class="lead">%s</div>' % ''.join(out)
@@ -938,8 +953,8 @@ def build_about():
                '<p>Sumacom Consultancy Private Limited is a chemical research and process engineering company based in Gandhinagar, Gujarat. Manufacturers bring us an imported product they want to make locally, a process that is not performing, or a chemical they want to start producing. We decode the product, prove the process at bench scale and deliver the SOPs, process flow diagrams and pilot-plant designs that a plant team can execute.</p>'
                '<p>%s</p></div><aside class="aside"><h3>Company details</h3><dl class="kv one"><div><dt>Legal name</dt><dd>%s</dd></div><div><dt>CIN</dt><dd>%s</dd></div><div><dt>Incorporated</dt><dd>%s</dd></div><div><dt>GSTIN</dt><dd>%s</dd></div>'
                '<div><dt>Operating address</dt><dd>%s</dd></div><div><dt>Registered office</dt><dd>%s</dd></div>'
-               '<div><dt>Telephone</dt><dd><a href="tel:%s">%s</a> (Rahul Pandey)</dd></div><div><dt>Email</dt><dd>%s (%s)</dd></div></dl></aside></div></section>') % (
-                E(HERITAGE), LEGAL, CIN, INCORPORATED, GSTIN, '<br>'.join(ADDRESS), '<br>'.join(REG_OFFICE), TEL, PHONE, mail_link(), EMAIL_NAME)
+               '<div><dt>Telephone</dt><dd>%s</dd></div><div><dt>Email</dt><dd>%s</dd></div></dl></aside></div></section>') % (
+                E(HERITAGE), LEGAL, CIN, INCORPORATED, GSTIN, '<br>'.join(ADDRESS), '<br>'.join(REG_OFFICE), '<br>'.join(phone_lines()), '<br>'.join(email_lines()))
             + '<section class="section off"><div class="wrap">%s<div class="grid g4">%s</div></div></section>' % (sec_head('Technical philosophy', 'How we work.'), ph)
             + '<section class="section navy"><div class="wrap">%s%s</div></section>' % (sec_head('R&D approach', 'Four steps. Three gates.'), method_block())
             + '<section class="section"><div class="wrap">%s</div></section>' % diagram('d3', 'adg3')
@@ -947,7 +962,8 @@ def build_about():
             + ('<section class="section" id="partners"><div class="wrap">%s<div class="partner-card rv"><a href="%s" target="_blank" rel="noopener" class="pc-logo" aria-label="%s (opens in a new tab)"><img src="%s" alt="" width="56" height="56"><span class="pw dark">Shankhya <b>Ai</b></span></a><p>%s</p><a class="btn-text" href="%s" target="_blank" rel="noopener">Visit shankhyaai.com</a></div></div></section>') % (
                 sec_head('Technology partner', 'Our digital partner.'), PARTNER['url'], PARTNER['name'], PARTNER['logo'], E(PARTNER['about']), PARTNER['url'])
             + cta_band())
-    persons = [{'@context': 'https://schema.org', '@type': 'Person', 'name': p['name'], 'jobTitle': p['role'], 'worksFor': {'@type': 'Organization', 'name': 'Sumacom'}} for p in TEAM]
+    persons = [dict({'@context': 'https://schema.org', '@type': 'Person', 'name': p['name'], 'jobTitle': p['role'], 'worksFor': {'@type': 'Organization', 'name': 'Sumacom'}},
+                    **({'telephone': p['phone']} if p.get('phone') else {})) for p in TEAM]
     page('/about', 'About Sumacom | Chemical Research & Process Engineering',
          'Sumacom is a chemical research and process engineering company based in Gandhinagar, Gujarat, taking products and processes from the bench to the plant.',
          body, cur='/about', ld=[crumbs_ld(cr)] + persons)
@@ -1015,8 +1031,8 @@ def build_start():
         field('specs', 'Technical specifications', 'textarea', req=False, extra=' maxlength="3000"'), nda)
     steps = ''.join('<li><b>%02d %s</b><span>%s</span><em>%s</em></li>' % (k + 1, E(t), E(p), ('Gate: ' if k < 3 else '') + E(g)) for k, (t, p, g, *_r) in enumerate(METHOD))
     side = ('<aside class="aside sp-side"><h3>What happens next</h3><ol class="next">%s</ol><h3>Confidentiality</h3><p>An NDA is signed before technical disclosure. Choose “Send me your NDA” and we will send ours first.</p>'
-            '<h3>Talk to us directly</h3><p><a href="tel:%s">%s %s</a> (Rahul Pandey)<br>%s %s (%s)<br><a href="%s" target="_blank" rel="noopener">%s Chat on WhatsApp</a></p></aside>') % (
-        steps, TEL, ic('phone'), PHONE, ic('mail'), mail_link(), EMAIL_NAME, WA, ic('wa'))
+            '<h3>Talk to us directly</h3><p>%s<br><a href="%s" target="_blank" rel="noopener">%s Chat on WhatsApp</a></p></aside>') % (
+        steps, '<br>'.join(phone_lines(True) + email_lines(True)), WA, ic('wa'))
     body = (hero_page('Start a project', 'Start a Project', SUPPORTING + ' Share your product, process or problem. An NDA is available before technical discussion.', cr)
             + '<section class="section"><div class="wrap two sp"><div class="form-wrap">%s%s</div>%s</div></section>' % (form, success_box('project'), side))
     page('/start-a-project', 'Start a Chemical R&D Project | Sumacom',
@@ -1027,12 +1043,14 @@ def build_contact():
     cr = [('Home', '/'), ('Contact', '/contact')]
     maps = 'https://www.google.com/maps/search/?api=1&query=' + 'IIT+Gandhinagar+Palaj+Gandhinagar+Gujarat+382355'
     cards = ('<div class="contact-cards">'
-             '<div class="card">%s<div><h3>Telephone</h3><p><a href="tel:%s">%s</a><br>Rahul Pandey</p></div></div>'
-             '<div class="card">%s<div><h3>Email</h3><p>%s<br>%s</p></div></div>'
-             '<div class="card">%s<div><h3>WhatsApp</h3><p><a href="%s" target="_blank" rel="noopener">Chat on WhatsApp</a><br>%s</p></div></div>'
+             '<div class="card">%s<div><h3>Telephone</h3>%s</div></div>'
+             '<div class="card">%s<div><h3>Email</h3>%s</div></div>'
+             '<div class="card">%s<div><h3>WhatsApp</h3><p><a href="%s" target="_blank" rel="noopener">Chat on WhatsApp</a><br>%s (Rahul Pandey)</p></div></div>'
              '<div class="card">%s<div><h3>Operating address</h3><p>%s<br>%s</p><p><a href="%s" target="_blank" rel="noopener">Get directions</a></p></div></div>'
              '<div class="card">%s<div><h3>Registered office</h3><p>%s</p><p class="note">CIN %s<br>GSTIN %s</p></div></div></div>') % (
-        ic('phone', 'ic ib'), TEL, PHONE, ic('mail', 'ic ib'), mail_link(), EMAIL_NAME, ic('wa', 'ic ib'), WA, PHONE,
+        ic('phone', 'ic ib'), ''.join('<p><a href="tel:%s">%s</a><br>%s</p>' % (tel_of(p['phone']), p['phone'], E(p['name'])) for p in TEAM if p.get('phone')),
+        ic('mail', 'ic ib'), ''.join('<p>%s<br>%s</p>' % (mail_link(addr=p['email']), E(p['name'])) for p in TEAM if p.get('email')),
+        ic('wa', 'ic ib'), WA, PHONE,
         ic('pin', 'ic ib'), LEGAL, '<br>'.join(ADDRESS), maps, ic('doc', 'ic ib'), '<br>'.join(REG_OFFICE), CIN, GSTIN)
     form = ('<form class="form" data-enquiry="general" novalidate>%s<div class="frow">%s%s</div><div class="frow">%s<div></div></div>%s'
             '<div class="field"><label class="check"><input type="checkbox" id="f-consent" name="consent" value="Yes" data-req="consent" data-msg="Confirm that we may use these details to respond." aria-describedby="err-consent"> I agree that Sumacom may use these details to respond to my enquiry. <span class="req" aria-hidden="true">*</span></label><p class="err" id="err-consent"></p></div>'
